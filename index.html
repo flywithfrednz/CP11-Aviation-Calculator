@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CP-11TT">
+  <title>CP-11TT Calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f8; color: #172033; }
+    main { width: min(100% - 28px, 520px); margin: 30px auto; }
+    .panel { background: white; border-radius: 18px; padding: 24px; box-shadow: 0 8px 28px #172b4d12; }
+    h1 { margin: 0 0 6px; font-size: 27px; }
+    .sub { color: #687386; margin: 0 0 24px; font-size: 13px; letter-spacing: .06em; }
+    label { display: block; font-weight: 600; font-size: 14px; margin: 15px 0 7px; }
+    input { width: 100%; padding: 14px 12px; border: 1px solid #cbd2dc; border-radius: 10px; font-size: 18px; background: #fff; color: #172033; }
+    input:focus { outline: 3px solid #b9d5ff; border-color: #3677d5; }
+    .result { margin-top: 24px; padding: 18px; background: #eef3f9; border-radius: 13px; }
+    .result-label { color: #58677d; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    output { display: block; font-size: 38px; font-weight: 750; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .hint { color: #687386; font-size: 12px; margin-top: 8px; }
+    button { width: 100%; margin-top: 18px; border: 1px solid #b9c3d1; border-radius: 10px; padding: 13px; background: white; color: #172033; font-size: 15px; font-weight: 650; }
+    .error { color: #a12622; font-size: 13px; min-height: 18px; margin-top: 8px; }
+    footer { color: #778194; text-align: center; font-size: 12px; margin: 16px 0; }
+    @media (max-width: 420px) { main { margin: 12px auto; } .panel { padding: 19px; } }
+  </style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <h1>CP-11TT Calculator</h1>
+    <p class="sub">AGRICULTURAL AVIATION CALCULATOR</p>
+
+    <label for="c5">Speed (Kts) — C5</label>
+    <input id="c5" type="number" inputmode="decimal" step="any" min="0" value="140">
+
+    <label for="c6">Swath — C6</label>
+    <input id="c6" type="number" inputmode="decimal" step="any" min="0" value="18">
+
+    <label for="c7">Rate — C7</label>
+    <input id="c7" type="number" inputmode="decimal" step="any" min="0" value="22">
+
+    <label for="c8">Nozzles — C8</label>
+    <input id="c8" type="number" inputmode="decimal" step="any" min="0" value="37">
+
+    <div class="result" aria-live="polite">
+      <div class="result-label">SET NOZZLES (C9)</div>
+      <output id="result">0.000</output>
+      <div class="hint">Calculated using the spreadsheet formula.</div>
+      <div class="error" id="error"></div>
+    </div>
+
+    <button type="button" id="reset">Reset to spreadsheet defaults</button>
+  </section>
+  <footer>CP-11TT Calculator · Runs on this device</footer>
+</main>
+<script>
+(() => {
+  const ids = ["c5", "c6", "c7", "c8"];
+  const fields = ids.map(id => document.getElementById(id));
+  const output = document.getElementById("result");
+  const error = document.getElementById("error");
+
+  function calculate() {
+    const values = fields.map(field => field.value.trim() === "" ? NaN : Number(field.value));
+    if (values.some(value => !Number.isFinite(value) || value <= 0)) {
+      output.textContent = "—";
+      error.textContent = "Enter a positive number in all four input fields.";
+      return;
+    }
+    const [speed, swath, rate, nozzles] = values;
+    // Exact spreadsheet formula from C9:
+    // =(((C5*1.8)*C6)/600)*C7/C8/3.8
+    const answer = (((speed * 1.8) * swath) / 600) * rate / nozzles / 3.8;
+    output.textContent = answer.toFixed(3);
+    error.textContent = "";
+  }
+
+  fields.forEach(field => field.addEventListener("input", calculate));
+  document.getElementById("reset").addEventListener("click", () => {
+    ["140", "18", "22", "37"].forEach((value, i) => fields[i].value = value);
+    calculate();
+  });
+  calculate();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
